@@ -4,7 +4,9 @@
 
 All sensitive values — Coolify API tokens, SSH/S3 credentials, tar encryption keys, and restic
 repository passwords — are **AES-256-GCM encrypted at rest** with your `MASTER_KEY`
-(falling back to `BETTER_AUTH_SECRET` if unset).
+(falling back to `BETTER_AUTH_SECRET` if unset). That includes the jobs waiting for an agent:
+the credentials a job carries are stored encrypted, decrypted only when an agent takes it, and
+erased once it ended.
 
 > **Back up your `MASTER_KEY`.** It is the root of all stored secrets and (with the restic engine)
 > your backup encryption. If you lose it, encrypted data is unrecoverable. If it leaks, rotate
@@ -16,6 +18,13 @@ repository passwords — are **AES-256-GCM encrypted at rest** with your `MASTER
   destination, stored encrypted with `MASTER_KEY`).
 - **restic engine** — the repository is always encrypted with a random per-destination password
   (also stored encrypted with `MASTER_KEY`).
+
+## SSH host keys
+
+CBM checks the host key of SSH destinations and jump hosts: the first one seen is kept (trust on
+first use, at the destination's first test or job), then a different one is refused and the job
+fails with both fingerprints. An admin forgets the keys of a destination whose server really
+changed. Before 2.8.0, every key was accepted. See [Destinations](Destinations#ssh--sftp).
 
 ## Protection against deletion
 
@@ -29,11 +38,18 @@ alerts if it stops being true. See
 
 - Agents authenticate to the controller with a **bearer token**, stored only as a sha256 hash in
   the database.
-- **Enrollment tokens** (instance card → **…** → **Install command** → "Reveal install command")
-  are per-instance, shown **once**, and matched by hash. Revealing again rotates the token and
-  invalidates the old one.
+- **Install tokens** (instance card → **…** → **Install command** → "Reveal install command")
+  are per-instance, shown **once**, and matched by hash. One enrolls a single agent, within 24
+  hours, then stops working; revealing a new one also invalidates the previous one. Each agent
+  keeps its own credential (in its work dir, readable by its owner only), so a used or rotated
+  install token never affects it. A token revealed before 2.8.0 keeps working for any number of
+  agents until a new command is revealed (agents older than 2.8.0 enroll again at every start).
 - Agents make **outbound** connections only (they poll the controller) — nothing needs to be
   opened on your hosts.
+- An agent only talks to its controller over **HTTPS**, or plain HTTP to a private address (the
+  same host, a Docker network, a LAN). Its credential and the destination credentials and keys
+  its jobs carry never cross the internet in clear; `AGENT_ALLOW_HTTP=true` overrides it for a
+  link protected otherwise (VPN, tunnel).
 - Before a restore pins an image, the controller asks its registry (Docker Hub, ghcr.io…)
   whether the recorded digest still exists: an anonymous, read-only `HEAD` on the image manifest,
   nothing about your data. Without outbound access the digest is simply kept.
@@ -60,6 +76,19 @@ immediately. See [MCP server](MCP-server).
   (TLS, restricted network, strong `BETTER_AUTH_SECRET`).
 - Backups can contain your application data and secrets; secure your destinations accordingly
   (encryption at rest, restricted access).
+
+## Client address
+
+Sign-in, sign-up, password reset and the `/api/v1` API are rate-limited per client address. Behind
+a reverse proxy the controller only sees the proxy, so it reads `X-Forwarded-For` **from the
+right**: each proxy appends the address it received the request from, and the first entry that
+isn't a trusted proxy (`TRUSTED_PROXIES`) is the client. The leftmost entry is whatever the client
+sent, never trusted. With one proxy that sets the header (Traefik in Coolify), nothing needs to be
+configured; with several, list the inner ones in `TRUSTED_PROXIES`; behind Cloudflare, set
+`CLIENT_IP_HEADER=cf-connecting-ip`.
+
+Don't publish the controller's port directly on the internet: without a proxy in front, any
+client can write the header itself.
 
 ## Accounts & roles
 

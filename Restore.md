@@ -63,7 +63,8 @@ for a service (`SERVICE_USER_*` / `SERVICE_PASSWORD_*`), since its restored data
 with them; domains are not copied.
 
 The Coolify **control plane** ("Back up Coolify") can only be restored in place — its snapshots
-have no **Clone** button.
+have no **Clone** button. Onto a new host, see
+[Restoring Coolify itself on a new host](Disaster-recovery#5-restoring-coolify-itself-on-a-new-host).
 
 Because each snapshot also captures the **full resource definition** (git/build pack, image,
 compose, domains, database credentials), `→ new` works even when the **source Coolify is gone**,
@@ -150,9 +151,9 @@ actually restorable — without touching Coolify or the original resource:
      and bigger than 20 GB is checked on a **sample** instead: up to 300 of its files picked at
      random (2 GB at most) are restored whole and compared with the sizes the snapshot records -
      minutes instead of hours for a few hundred GB. The check says so (`sample read back: 300 of
-     391586 files`); the rest of its data is read by the destination's weekly
+     391586 files`); the rest of its data is read by the destination's
      [integrity check](Reconciliation-and-retention#integrity-check--detecting-silent-corruption),
-     a different twentieth each week. Database dumps are always loaded in full.
+     a slice a day, all of it in a few weeks. Database dumps are always loaded in full.
    - **The files of a database that has no dump in the snapshot** (its dump failed, see
      [Backups with warnings](Backups#backups-with-warnings)) are put back in a sandbox volume
      and the **same database image** (the exact digest recorded at backup time) is started on

@@ -13,6 +13,7 @@
 - [Backups](Backups)
 - [Restore](Restore)
 - [Disaster recovery](Disaster-recovery)
+- [Restoring without CBM](Restoring-without-CBM)
 - [Reconciliation & retention](Reconciliation-and-retention)
 
 **Running CBM**

@@ -11,10 +11,11 @@ Detailed docs for **CBM — Coolify Backup Manager**. New here? Start with the
 - **[Backups](Backups)** — how each resource type is captured, hooks, live mode, scheduling
 - **[Restore](Restore)** — in place vs → new (clone)
 - **[Disaster recovery](Disaster-recovery)** — self-backup, recovery file, restore onto a fresh Coolify
+- **[Restoring without CBM](Restoring-without-CBM)** — the keys to keep, where backups are, decrypting and loading them by hand
 - **[MCP server](MCP-server)** — drive CBM from any AI agent over a token-authenticated API
 - **[Multi-server](Multi-server)** — one agent per server, routing, per-server schedules
 - **[Alerts](Alerts)** — failed / missing / overdue webhooks
-- **[Reconciliation & retention](Reconciliation-and-retention)** — detect lost backups, GFS retention
+- **[Reconciliation & retention](Reconciliation-and-retention)** — detect lost backups, retention rules and pinning
 - **[Security](Security)** — encryption at rest, tokens, the trust model
 - **[Troubleshooting / FAQ](Troubleshooting)**
 
